@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Chat PRO</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      display: flex;
+      height: 100vh;
+    }
+
+    #sidebar {
+      width: 25%;
+      background: #075E54;
+      color: white;
+      padding: 15px;
+    }
+
+    #chat {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #ECE5DD;
+    }
+
+    #messages {
+      flex: 1;
+      overflow: auto;
+      padding: 15px;
+    }
+
+    .bubble {
+      max-width: 60%;
+      padding: 10px;
+      border-radius: 10px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .me {
+      background: #DCF8C6;
+    }
+
+    .other {
+      background: white;
+    }
+
+    #input {
+      display: flex;
+      padding: 10px;
+      background: #f0f0f0;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 20px;
+    }
+
+    button {
+      margin-left: 10px;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 20px;
+      background: #25D366;
+      color: white;
+      cursor: pointer;
+    }
+
+    #login {
+      position: absolute;
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .emoji-bar button {
+      margin: 3px;
+      background: #ddd;
+      color: black;
+    }
+
+    small {
+      display: block;
+      font-size: 10px;
+      margin-top: 5px;
+      opacity: 0.6;
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <h2>Chat</h2>
+  <input id="username" placeholder="Nombre"><br><br>
+  <input id="room" placeholder="Sala"><br><br>
+  <button onclick="join()">Entrar</button>
+</div>
+
+<!-- SIDEBAR -->
+<div id="sidebar" style="display:none;">
+  <h3>Usuarios</h3>
+  <div id="users"></div>
+</div>
+
+<!-- CHAT -->
+<div id="chat" style="display:none;">
+
+  <div id="messages"></div>
+
+  <div class="emoji-bar">
+    <button onclick="addEmoji('😀')">😀</button>
+    <button onclick="addEmoji('🔥')">🔥</button>
+    <button onclick="addEmoji('👍')">👍</button>
+    <button onclick="addEmoji('❤️')">❤️</button>
+  </div>
+
+  <div id="input">
+    <input id="message" placeholder="Escribe un mensaje...">
+    <button onclick="send()">Enviar</button>
+  </div>
+
+</div>
+
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+
+<script>
+const socket = io('http://localhost:5000');
+
+let username = '';
+let room = '';
+
+// LOGIN
+function join() {
+  username = document.getElementById('username').value;
+  room = document.getElementById('room').value;
+
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('sidebar').style.display = 'block';
+  document.getElementById('chat').style.display = 'flex';
+
+  socket.emit('join', { username, room });
+
+  fetch('http://localhost:5000/messages/' + room)
+    .then(r => r.json())
+    .then(data => data.forEach(addMessage));
+}
+
+// ENVIAR
+function send() {
+  const content = document.getElementById('message').value;
+  if (!content) return;
+
+  socket.emit('message', content);
+  document.getElementById('message').value = '';
+}
+
+// ENTER PARA ENVIAR
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('message').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') send();
+  });
+});
+
+// EMOJIS
+function addEmoji(e) {
+  document.getElementById('message').value += e;
+}
+
+// USUARIOS
+socket.on('users', users => {
+  const div = document.getElementById('users');
+  div.innerHTML = '';
+
+  users.forEach(u => {
+    const el = document.createElement('div');
+    el.innerText = '🟢 ' + u.username;
+    div.appendChild(el);
+  });
+});
+
+// MENSAJES
+socket.on('message', addMessage);
+
+function addMessage(msg) {
+  const container = document.getElementById('messages');
+
+  const row = document.createElement('div');
+  row.style.display = 'flex';
+  row.style.margin = '5px 0';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+
+  const time = new Date().toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+
+  bubble.innerHTML = `<b>${msg.username}:</b> ${msg.content}<small>${time}</small>`;
+
+  if (msg.username === username) {
+    row.style.justifyContent = 'flex-start';
+    bubble.classList.add('me');
+  } else {
+    row.style.justifyContent = 'flex-end';
+    bubble.classList.add('other');
+  }
+
+  row.appendChild(bubble);
+  container.appendChild(row);
+
+  container.scrollTop = container.scrollHeight;
+}
+</script>
+
+</body>
+</html>
