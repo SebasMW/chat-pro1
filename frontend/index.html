@@ -135,7 +135,7 @@
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
 
 <script>
-const socket = io('http://localhost:5000');
+const socket = io('https://TU-BACKEND.onrender.com');
 
 let username = '';
 let room = '';
@@ -151,7 +151,7 @@ function join() {
 
   socket.emit('join', { username, room });
 
-  fetch('http://localhost:5000/messages/' + room)
+  fetch('https://TU-BACKEND.onrender.com/messages/' + room)
     .then(r => r.json())
     .then(data => data.forEach(addMessage));
 }
